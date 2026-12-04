@@ -1,0 +1,60 @@
+
+name: Muteahhit Autopilot APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: GitHub deposunu indir
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: ZIP dosyasını çıkart
+        run: |
+          mkdir project
+          unzip -q Muteahhit-Autopilot-fixed.zip -d project
+
+      - name: Gradle dosyalarını kontrol et
+        run: |
+          test -f project/settings.gradle.kts
+          test -f project/build.gradle.kts
+          test -f project/app/build.gradle.kts
+          echo "Android projesi bulundu."
+
+      - name: Gradle 8.7 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Release APK oluştur
+        run: |
+          gradle -p project assembleRelease --no-daemon --stacktrace
+
+      - name: APK dosyasını hazırla
+        run: |
+          mkdir -p dist
+          cp project/app/build/outputs/apk/release/*.apk dist/Muteahhit-Autopilot.apk
+
+      - name: APK indirilebilir dosya olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muteahhit-Autopilot-APK
+          path: dist/Muteahhit-Autopilot.apk
+          if-no-files-found: error
+          retention-days: 30
